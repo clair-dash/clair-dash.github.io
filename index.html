@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clair Insights — Internal Analytics Portal</title>
+
+  <!-- Jost (geometric sans, Futura-like) for the brand; JetBrains Mono for terminal body -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ─── RESET & BASE ────────────────────────────────────────────────── */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* ─── CSS VARIABLES ───────────────────────────────────────────────── */
+    :root {
+      --bg:           #080808;
+      --bg-card:      #0d0d0d;
+      --bg-card-hover:#111111;
+      --border:       #1e1e1e;
+      --border-hover: #00ff9d;
+      --accent:       #00ff9d;
+      --accent-dim:   rgba(0, 255, 157, 0.12);
+      --accent-glow:  rgba(0, 255, 157, 0.04);
+      --text-primary: #d4d4d4;
+      --text-secondary:#6b6b6b;
+      --text-muted:   #3a3a3a;
+      --font:         'Jost', sans-serif;
+      --grid-color:   rgba(255,255,255,0.022);
+    }
+
+    /* ─── GLOBAL ──────────────────────────────────────────────────────── */
+    html {
+      background-color: var(--bg);
+      color: var(--text-primary);
+      font-family: var(--font);
+      font-size: 13px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* ─── BACKGROUND: GRID + SCANLINES ───────────────────────────────── */
+    body::before {
+      /* Fine dot-grid overlay */
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--grid-color) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      /* Subtle scanline texture */
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 0, 0, 0.08) 2px,
+        rgba(0, 0, 0, 0.08) 4px
+      );
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Ambient green glow at top-center */
+    .glow-ambient {
+      position: fixed;
+      top: -120px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 600px;
+      height: 300px;
+      background: radial-gradient(ellipse at center, rgba(0,255,157,0.045) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── LAYOUT WRAPPER ──────────────────────────────────────────────── */
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 32px;
+      flex: 1;
+    }
+
+    /* ─── HEADER ──────────────────────────────────────────────────────── */
+    header {
+      position: relative;
+      z-index: 1;
+      padding: 28px 32px 0;
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    /* Logo / brand name */
+    .brand {
+      font-family: 'Jost', sans-serif;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      text-transform: uppercase;
+      /* Subtle text glow */
+      text-shadow: 0 0 20px rgba(0, 255, 157, 0.35);
+      user-select: none;
+    }
+
+    /* Live clock / date — top right */
+    .header-clock {
+      font-size: 11px;
+      font-weight: 400;
+      letter-spacing: 0.12em;
+      color: var(--text-secondary);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .header-clock .date-value {
+      color: var(--text-primary);
+    }
+
+    /* Divider */
+    .header-rule {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 16px 0 10px;
+    }
+
+    /* Tagline */
+    .tagline {
+      font-size: 11px;
+      font-weight: 300;
+      letter-spacing: 0.18em;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      margin-bottom: 48px;
+    }
+
+    /* ─── SECTION LABEL ───────────────────────────────────────────────── */
+    .section-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+      /* Left tick mark */
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-label::before {
+      content: '//';
+      color: var(--accent);
+      opacity: 0.6;
+    }
+
+    /* ─── CARD GRID ───────────────────────────────────────────────────── */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 64px;
+    }
+
+    @media (max-width: 900px) {
+      .card-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 580px) {
+      .card-grid { grid-template-columns: 1fr; }
+      .wrapper    { padding: 0 20px; }
+      header      { padding: 20px 20px 0; }
+      .brand      { font-size: 16px; }
+    }
+
+    /* ─── CARD BASE ───────────────────────────────────────────────────── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+      /* No border-radius — sharp, clinical */
+      border-radius: 0;
+      transition:
+        background 0.15s ease,
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
+    }
+
+    /* Corner accent mark (top-left) */
+    .card::before {
+      content: '';
+      position: absolute;
+      top: -1px;
+      left: -1px;
+      width: 12px;
+      height: 12px;
+      border-top: 2px solid transparent;
+      border-left: 2px solid transparent;
+      transition: border-color 0.15s ease;
+    }
+
+    /* ─── LIVE CARD (clickable) ───────────────────────────────────────── */
+    .card--live {
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+      display: flex; /* override <a> inline */
+    }
+
+    .card--live:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-hover);
+      box-shadow:
+        0 0 0 1px rgba(0,255,157,0.08),
+        0 0 24px rgba(0,255,157,0.06),
+        inset 0 0 32px rgba(0,255,157,0.025);
+    }
+
+    .card--live:hover::before {
+      border-top-color: var(--accent);
+      border-left-color: var(--accent);
+    }
+
+    /* ─── PLACEHOLDER CARD (not clickable) ───────────────────────────── */
+    .card--placeholder {
+      opacity: 0.42;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* ─── CARD INTERNALS ──────────────────────────────────────────────── */
+    .card-status {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    /* Dot indicator for LIVE */
+    .card-status--live {
+      color: var(--accent);
+    }
+
+    .card-status--live::before {
+      content: '';
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      box-shadow: 0 0 6px var(--accent);
+      /* Pulse */
+      animation: pulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1;   box-shadow: 0 0 6px var(--accent); }
+      50%       { opacity: 0.4; box-shadow: 0 0 2px var(--accent); }
+    }
+
+    .card-status--soon {
+      color: var(--text-muted);
+    }
+
+    .card-status--soon::before {
+      content: '';
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border: 1px solid var(--text-muted);
+      border-radius: 50%;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .card-desc {
+      font-size: 11px;
+      font-weight: 300;
+      color: var(--text-secondary);
+      line-height: 1.75;
+      flex: 1;
+    }
+
+    /* Arrow indicator — live cards only */
+    .card-arrow {
+      font-size: 11px;
+      color: var(--accent);
+      opacity: 0;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      align-self: flex-end;
+      letter-spacing: 0.1em;
+    }
+
+    .card--live:hover .card-arrow {
+      opacity: 1;
+      transform: translateX(3px);
+    }
+
+    /* ─── FOOTER ──────────────────────────────────────────────────────── */
+    footer {
+      position: relative;
+      z-index: 1;
+      padding: 0 32px 28px;
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .footer-rule {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .footer-text {
+      text-align: center;
+      font-size: 10px;
+      font-weight: 400;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Ambient glow element -->
+  <div class="glow-ambient" aria-hidden="true"></div>
+
+  <!-- ─── HEADER ─────────────────────────────────────────────────────── -->
+  <header>
+    <div class="header-top">
+      <span class="brand">Clair Insights</span>
+      <div class="header-clock">
+        <span class="date-value" id="live-date">—</span>
+      </div>
+    </div>
+    <hr class="header-rule" />
+    <p class="tagline">Internal Analytics Portal</p>
+  </header>
+
+  <!-- ─── MAIN CONTENT ───────────────────────────────────────────────── -->
+  <main class="wrapper">
+
+    <p class="section-label">Dashboards &amp; Tools</p>
+
+    <div class="card-grid">
+
+      <!-- Card 1: Macro Regime Tracker — LIVE -->
+      <a
+        class="card card--live"
+        href="https://clair-dash.github.io/macro-regime-tracker/"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Open Macro Regime Tracker"
+      >
+        <div class="card-status card-status--live">Live</div>
+        <div class="card-title">Macro Regime Tracker</div>
+        <div class="card-desc">
+          Identifies current macroeconomic regime using growth and inflation signals across major economies.
+        </div>
+        <div class="card-arrow">→ OPEN</div>
+      </a>
+
+      <!-- Card 2: Market Dashboard — LIVE -->
+      <a
+        class="card card--live"
+        href="https://clair-dash.github.io/market-dashboard/"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Open Market Dashboard"
+      >
+        <div class="card-status card-status--live">Live</div>
+        <div class="card-title">Market Dashboard</div>
+        <div class="card-desc">
+          Real-time overview of cross-asset market conditions including equities, rates, FX and commodities.
+        </div>
+        <div class="card-arrow">→ OPEN</div>
+      </a>
+
+      <!-- Card 3: Portfolio Analytics — COMING SOON -->
+      <div class="card card--placeholder" aria-hidden="true">
+        <div class="card-status card-status--soon">Coming Soon</div>
+        <div class="card-title">Portfolio Analytics</div>
+        <div class="card-desc">
+          Position-level performance attribution and risk decomposition.
+        </div>
+      </div>
+
+      <!-- Card 4: Risk Monitor — COMING SOON -->
+      <div class="card card--placeholder" aria-hidden="true">
+        <div class="card-status card-status--soon">Coming Soon</div>
+        <div class="card-title">Risk Monitor</div>
+        <div class="card-desc">
+          Real-time portfolio risk metrics including VaR, drawdown and correlation stress.
+        </div>
+      </div>
+
+      <!-- Card 5: Research Hub — COMING SOON -->
+      <div class="card card--placeholder" aria-hidden="true">
+        <div class="card-status card-status--soon">Coming Soon</div>
+        <div class="card-title">Research Hub</div>
+        <div class="card-desc">
+          Centralised repository for internal investment research and thematic notes.
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ─── FOOTER ─────────────────────────────────────────────────────── -->
+  <footer>
+    <hr class="footer-rule" />
+    <p class="footer-text">Clair AG — Internal Use Only</p>
+  </footer>
+
+  <!-- ─── JAVASCRIPT: LIVE DATE ─────────────────────────────────────── -->
+  <script>
+    (function () {
+      var el = document.getElementById('live-date');
+      if (!el) return;
+
+      // Days and months as short uppercase strings for terminal feel
+      var DAYS   = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+      var MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN',
+                    'JUL','AUG','SEP','OCT','NOV','DEC'];
+
+      function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+      function render() {
+        var now = new Date();
+        var day  = DAYS[now.getDay()];
+        var dd   = pad(now.getDate());
+        var mon  = MONTHS[now.getMonth()];
+        var yyyy = now.getFullYear();
+        var hh   = pad(now.getHours());
+        var mm   = pad(now.getMinutes());
+        var ss   = pad(now.getSeconds());
+
+        // Format: THU 15 MAY 2026  14:32:07
+        el.textContent = day + ' ' + dd + ' ' + mon + ' ' + yyyy
+                       + '  '   /* en-spaces for visual separation */
+                       + hh + ':' + mm + ':' + ss;
+      }
+
+      render();
+      setInterval(render, 1000); // update every second
+    })();
+  </script>
+
+</body>
+</html>
